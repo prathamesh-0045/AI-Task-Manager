@@ -1,6 +1,9 @@
 package com.example.service;
+
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.example.dto.AuthResponse;
 import com.example.dto.LoginRequest;
@@ -20,7 +23,6 @@ public class AuthServiceImpl implements AuthService {
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
             JwtService jwtService) {
-
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
@@ -28,50 +30,34 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public String register(RegisterRequest request) {
-
         if (userRepository.findByEmail(request.getEmail()).isPresent()) {
-            throw new RuntimeException("Email already exists");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already exists");
         }
 
         User user = new User();
         user.setName(request.getName());
-        user.setEmail(request.getEmail());
+        user.setEmail(request.getEmail().trim().toLowerCase());
         user.setPassword(passwordEncoder.encode(request.getPassword()));
-
         userRepository.save(user);
 
         return "Registered Successfully";
     }
-@Override
-public AuthResponse login(LoginRequest request) {
 
-    try {
+    @Override
+    public AuthResponse login(LoginRequest request) {
+        String email = request.getEmail() == null
+                ? ""
+                : request.getEmail().trim().toLowerCase();
 
-        User user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new RuntimeException("User Not Found"));
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED, "Invalid email or password"));
 
-        System.out.println("User Found: " + user.getEmail());
-
-        boolean matches = passwordEncoder.matches(
-                request.getPassword(),
-                user.getPassword()
-        );
-
-        System.out.println("Password Match: " + matches);
-
-        if (!matches) {
-            throw new RuntimeException("Invalid Password");
+        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED, "Invalid email or password");
         }
 
-        String token = jwtService.generateToken(user.getEmail());
-
-        System.out.println("Token Generated");
-
-        return new AuthResponse(token);
-
-    } catch (Exception e) {
-        e.printStackTrace();
-        throw e;
+        return new AuthResponse(jwtService.generateToken(user.getEmail()));
     }
-}
 }
