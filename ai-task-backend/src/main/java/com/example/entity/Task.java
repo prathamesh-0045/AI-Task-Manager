@@ -3,6 +3,8 @@ package com.example.entity;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import jakarta.persistence.*;
 
 @Entity
@@ -22,7 +24,8 @@ public class Task {
 
     private LocalDateTime createdAt;
 
-    // Nullable during rollout so existing rows can be migrated without data loss.
+    // Existing rows remain nullable until an explicit ownership migration is performed.
+    @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "owner_id")
     private User owner;
