@@ -1,54 +1,50 @@
 # AI Task Manager
 
-A full-stack task-management application built with **React**, **Spring Boot**, and **MySQL**. The repository contains a React/Vite frontend and a Java 17/Spring Boot backend, with task CRUD endpoints, registration/login endpoints, a dashboard UI, and an AI-task endpoint currently implemented as a placeholder.
+A portfolio full-stack task management application built with **React**, **Spring Boot**, and **MySQL**. It includes registration/login, JWT-protected task endpoints, task ownership checks, a dashboard, and a task-suggestion endpoint.
 
-> **Project status:** Portfolio / learning project. The repository has not been independently built or deployed as part of this documentation update. Some advertised flows need fixes before the application should be described as production-ready. See [Code review and known limitations](CODE_REVIEW.md).
+> **Status:** Development / portfolio project. The current security branch contains recent authentication and task-ownership changes, but a successful build, automated test run, migration, and end-to-end deployment verification have not yet been recorded. Do not treat this as production-ready.
 
-## Repository overview
+## Technology stack
 
-| Layer | Technologies found in the source |
+| Layer | Technologies |
 |---|---|
-| Frontend | React 19, Vite 8, React Router, Axios, Chart.js, react-calendar, Tailwind CSS 4 Vite plugin |
-| Backend | Java 17, Spring Boot 3.5.3, Spring Web, Spring Data JPA, Spring Security, Bean Validation |
-| Persistence | MySQL, Hibernate |
-| Authentication-related code | BCrypt password encoder, JWT token generation, browser local storage |
+| Frontend | React 19, Vite, React Router, Axios, Chart.js, react-calendar |
+| Backend | Java 17, Spring Boot 3.5.3, Spring Web, Spring Data JPA, Spring Security |
+| Database | MySQL, Hibernate |
+| Authentication | BCrypt password hashing, signed JWT bearer tokens |
 | API documentation | Springdoc OpenAPI / Swagger UI dependency |
-| Build tools | Maven Wrapper, npm |
+| Build | Maven Wrapper, npm |
 
-## Current features in the code
+## Features
 
-- Task creation, listing, updating, and deletion API routes under `/api/tasks`.
-- Registration and login API routes under `/api/auth`.
-- Password hashing with BCrypt in the registration service.
-- JWT generation in the backend login service.
-- Dashboard UI with task statistics, search, status/priority filters, charts, calendar, and task cards.
-- Frontend API client with an Axios request interceptor that attaches a locally stored token.
-- An AI task-generation endpoint at `POST /api/ai/generate`.
-
-**Important AI limitation:** The current `GeminiService` does not call Gemini. It constructs a fixed response from the supplied prompt. The AI endpoint is therefore a placeholder, not a working Gemini integration.
-
-**Important authentication limitation:** The backend currently permits all requests, the JWT filter class is empty, and the login page stores a dummy token rather than the JWT returned by the API. The protected frontend route therefore checks only for the presence of a local-storage value; this is not secure backend authorization.
+- User registration and login endpoints.
+- BCrypt password hashing.
+- JWT generation at login and JWT validation in the Spring Security filter chain.
+- Stateless backend security: authentication endpoints and API documentation are public; other routes require authentication.
+- Task CRUD endpoints scoped to the authenticated user's email.
+- Dashboard with task statistics, search, status/priority filters, charts, calendar, and task cards.
+- Axios request interceptor attaches the stored bearer token.
+- Task suggestion endpoint currently returns a deterministic placeholder response; it is **not yet a live Gemini integration**.
 
 ## Architecture
 
 ```text
-Browser
-  |
-  v
-React + Vite application
-  |-- Pages: Login, Register, Dashboard, TaskForm
-  |-- Components: Navbar, TaskCard, StatsCards, Charts,
-  |               CalendarView, SearchBar, FilterBar
-  |-- Axios API client
+React + Vite browser app
+  |-- Login / Register / Dashboard
+  |-- Task form and task cards
+  |-- Axios client (Bearer JWT)
   |
   v
 Spring Boot REST API
-  |-- AuthController  -> AuthService -> UserRepository
-  |-- TaskController  -> TaskService -> TaskRepository
-  |-- AiController    -> GeminiService (placeholder response)
+  |-- AuthController -> AuthService -> UserRepository
+  |-- JWT filter + SecurityConfig
+  |-- TaskController -> TaskService -> owner-scoped TaskRepository
+  |-- AiController -> GeminiService (placeholder)
   |
   v
-MySQL database
+MySQL
+  |-- users
+  |-- tasks (owner_id relationship)
 ```
 
 ## Repository structure
@@ -57,7 +53,7 @@ MySQL database
 AI-Task-Manager/
 ├── ai-task-backend/
 │   ├── pom.xml
-│   ├── mvnw
+│   ├── mvnw / mvnw.cmd
 │   └── src/main/
 │       ├── java/com/example/
 │       │   ├── config/
@@ -68,11 +64,9 @@ AI-Task-Manager/
 │       │   ├── repository/
 │       │   ├── security/
 │       │   └── service/
-│       └── resources/
-│           └── application.properties
+│       └── resources/application.properties
 └── ai-task-frontend/
     ├── package.json
-    ├── vite.config.js
     └── src/
         ├── api/
         ├── components/
@@ -85,26 +79,38 @@ AI-Task-Manager/
 ### Prerequisites
 
 - JDK 17
-- Node.js and npm (use a Node version compatible with the Vite version in `ai-task-frontend/package.json`)
+- Node.js version compatible with the Vite version in `ai-task-frontend/package.json`
 - MySQL
 - Git
 
-### 1. Clone the repository
+### 1. Clone
 
 ```bash
 git clone https://github.com/prathamesh-0045/AI-Task-Manager.git
 cd AI-Task-Manager
 ```
 
-### 2. Configure the backend database
+To test the current in-progress changes, check out the `fix/jwt-auth-task-ownership` branch.
 
-Before starting the backend, configure a local MySQL database and update `ai-task-backend/src/main/resources/application.properties` with your own local database URL, username, and password.
+### 2. Configure backend environment
 
-**Security warning:** The current committed `application.properties` contains a database credential. Treat it as exposed: rotate/revoke that credential immediately, remove secrets from the source file, and move configuration to environment variables or a secrets manager. Do not reuse the committed credential. The application currently reads `gemini.api.key`, but the AI service does not yet use that key to call Gemini.
+Create a local MySQL database named `ai_task_manager`, then configure these environment variables for the backend:
 
-### 3. Start the backend
+| Variable | Purpose |
+|---|---|
+| `DB_URL` | JDBC URL, e.g. `jdbc:mysql://localhost:3306/ai_task_manager` |
+| `DB_USERNAME` | MySQL username |
+| `DB_PASSWORD` | MySQL password |
+| `JWT_SECRET` | Base64-encoded random secret; must decode to at least 32 bytes |
+| `JWT_EXPIRATION_MS` | Optional token lifetime in milliseconds; defaults to 86400000 |
+| `APP_CORS_ALLOWED_ORIGINS` | Comma-separated exact frontend origins, e.g. `http://localhost:5173` |
+| `GEMINI_API_KEY` | Optional placeholder configuration; current service does not call Gemini |
 
-Windows PowerShell / Command Prompt:
+Never commit real passwords, signing keys, or provider API keys. If any credential was previously committed to Git history and is real, rotate it; removing it from the latest file does not remove it from earlier commits.
+
+### 3. Start backend
+
+Windows:
 
 ```powershell
 cd ai-task-backend
@@ -119,11 +125,17 @@ chmod +x mvnw
 ./mvnw spring-boot:run
 ```
 
-The Spring Boot application uses its configured server port (8080 by default unless overridden).
+The default Spring Boot port is 8080 unless overridden.
 
-### 4. Start the frontend
+### 4. Configure and start frontend
 
-Open a second terminal:
+Create `ai-task-frontend/.env.local`:
+
+```env
+VITE_API_BASE_URL=http://localhost:8080/api
+```
+
+Then:
 
 ```bash
 cd ai-task-frontend
@@ -131,56 +143,58 @@ npm install
 npm run dev
 ```
 
-Vite prints the local development URL in the terminal (normally `http://localhost:5173`).
+Vite prints the frontend URL in the terminal (normally `http://localhost:5173`).
 
-### Frontend build and lint
-
-From `ai-task-frontend`:
+### 5. Frontend checks
 
 ```bash
-npm run build
 npm run lint
+npm run build
 ```
 
-These commands are documented from the package scripts; they have **not** been executed as part of this README update.
+### 6. Backend tests
 
-## API routes found in the source
+```bash
+./mvnw test
+```
 
-| Method | Endpoint | Current implementation |
+On Windows use `mvnw.cmd test`. These commands are instructions only; no successful execution is claimed by this README update.
+
+## API endpoints
+
+| Method | Endpoint | Purpose |
 |---|---|---|
-| POST | `/api/auth/register` | Registers a user and hashes the password with BCrypt |
-| POST | `/api/auth/login` | Checks credentials and returns a generated JWT |
-| GET | `/api/tasks` | Returns all tasks |
-| POST | `/api/tasks` | Creates a task |
-| PUT | `/api/tasks/{id}` | Updates a task |
-| DELETE | `/api/tasks/{id}` | Deletes a task |
-| GET | `/api/ai/generate` | Simple API health/test response |
-| POST | `/api/ai/generate` | Returns a fixed placeholder task response; no Gemini request is made |
+| POST | `/api/auth/register` | Register a user |
+| POST | `/api/auth/login` | Verify credentials and return JWT |
+| GET | `/api/tasks` | List tasks belonging to authenticated user |
+| POST | `/api/tasks` | Create task for authenticated user |
+| PUT | `/api/tasks/{id}` | Update own task |
+| DELETE | `/api/tasks/{id}` | Delete own task |
+| GET | `/api/ai/generate` | API test response |
+| POST | `/api/ai/generate` | Placeholder task suggestion |
 
-Request and response DTOs are in `ai-task-backend/src/main/java/com/example/dto`.
+Protected endpoints expect:
 
-## Configuration notes
+```http
+Authorization: Bearer <JWT>
+```
 
-- The frontend Axios client currently uses a hard-coded hosted backend URL. Make it configurable (for example, with a Vite environment variable) before using different environments.
-- CORS settings are defined in more than one place and currently include a wildcard origin in `CorsConfig`. Consolidate CORS configuration and restrict allowed origins before deployment.
-- The backend currently uses Hibernate schema auto-update and SQL logging. Review these settings before production use.
-- Do not commit API keys, database passwords, JWT signing keys, or other credentials.
+A task belonging to another user should not be readable, editable, or deletable through the owner-scoped task repository methods.
 
-## Testing status
+## Important limitations and follow-up work
 
-No automated test results are claimed in this README. The backend includes Spring Boot test dependencies and the frontend defines a lint script, but the presence of dependencies/scripts does not prove that tests or builds pass.
+1. **Database migration:** Existing task rows created before ownership was introduced may have a null `owner_id`. Back up the database and decide how to safely assign or archive legacy tasks before enforcing a non-null constraint. Do not assign old tasks to an arbitrary user.
+2. **Registration validation:** Add `@Valid`, input constraints, consistent validation errors, and safe duplicate-email handling.
+3. **AI integration:** `GeminiService` currently constructs a fixed response. Implement and test a real provider call before advertising live AI generation.
+4. **Frontend token storage:** The current browser client stores the JWT in local storage. This is vulnerable to token theft if an XSS vulnerability exists; consider an HttpOnly Secure SameSite cookie design for a production deployment.
+5. **Error handling:** Add a consistent JSON error response contract for authentication, validation, missing tasks, and unexpected failures.
+6. **Testing:** Add backend tests for login, invalid/expired JWTs, task ownership isolation, and CRUD; add frontend tests for auth and task forms.
+7. **Deployment:** Set the actual production frontend origin in `APP_CORS_ALLOWED_ORIGINS` and the backend URL in `VITE_API_BASE_URL`.
 
-## Next engineering priorities
+## Verification status
 
-1. Rotate the database credential already committed to the repository and remove secrets from tracked configuration.
-2. Complete JWT authentication end-to-end: validate tokens in a filter, register the filter, protect task endpoints, and return/store the actual login token.
-3. Enforce user ownership on task queries and mutations; currently task endpoints operate on all tasks without user scoping.
-4. Implement the Gemini API call or rename the feature so it does not claim live AI generation.
-5. Fix the frontend AI action: `TaskForm.jsx` references `handleGenerateAI`, which is not defined in that component.
-6. Add request validation, consistent error responses, and tests for auth and task CRUD.
-7. Replace hard-coded service URLs and consolidate CORS configuration.
-8. Run backend tests, frontend lint/build, and manual API checks; record only verified results.
+The changes in this branch have been committed, but this update does not claim that Maven tests, frontend lint/build, database migration, or browser-based end-to-end tests have passed. Verify these before merging the pull request.
 
 ## License
 
-No license file is currently present. Add a license before explicitly granting reuse rights.
+No license file has been confirmed. Add a license if you intend to grant others explicit reuse rights.
