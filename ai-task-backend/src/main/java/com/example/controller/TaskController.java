@@ -1,8 +1,9 @@
 package com.example.controller;
 
+import java.security.Principal;
+import java.time.LocalDateTime;
 import java.util.List;
 
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -18,10 +19,6 @@ import com.example.service.TaskService;
 
 @RestController
 @RequestMapping("/api/tasks")
-@CrossOrigin(origins = {
-    "http://localhost:5173",
-    "https://ai-task-manager1-chi.vercel.app"
-})
 public class TaskController {
 
     private final TaskService taskService;
@@ -31,39 +28,40 @@ public class TaskController {
     }
 
     @PostMapping
-    public Task createTask(@RequestBody TaskRequest request) {
-
-        System.out.println("Title: " + request.getTitle());
-        System.out.println("Priority: " + request.getPriority());
-        System.out.println("Status: " + request.getStatus());
-        System.out.println("DueDate: " + request.getDueDate());
-
+    public Task createTask(@RequestBody TaskRequest request, Principal principal) {
         Task task = new Task();
-
         task.setTitle(request.getTitle());
         task.setDescription(request.getDescription());
         task.setPriority(request.getPriority());
         task.setStatus(request.getStatus());
         task.setDueDate(request.getDueDate());
-        task.setCreatedAt(java.time.LocalDateTime.now());
+        task.setCreatedAt(LocalDateTime.now());
 
-        return taskService.createTask(task);
+        return taskService.createTask(task, principal.getName());
     }
 
     @GetMapping
-    public List<Task> getAllTasks() {
-        return taskService.getAllTasks();
+    public List<Task> getAllTasks(Principal principal) {
+        return taskService.getAllTasks(principal.getName());
     }
 
     @PutMapping("/{id}")
     public Task updateTask(@PathVariable Long id,
-                           @RequestBody Task task) {
-        return taskService.updateTask(id, task);
+                           @RequestBody TaskRequest request,
+                           Principal principal) {
+        Task task = new Task();
+        task.setTitle(request.getTitle());
+        task.setDescription(request.getDescription());
+        task.setPriority(request.getPriority());
+        task.setStatus(request.getStatus());
+        task.setDueDate(request.getDueDate());
+
+        return taskService.updateTask(id, task, principal.getName());
     }
 
     @DeleteMapping("/{id}")
-    public String deleteTask(@PathVariable Long id) {
-        taskService.deleteTask(id);
+    public String deleteTask(@PathVariable Long id, Principal principal) {
+        taskService.deleteTask(id, principal.getName());
         return "Task Deleted Successfully";
     }
 }
