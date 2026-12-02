@@ -2,16 +2,15 @@ package com.example.service;
 
 import java.util.List;
 
-import com.example.dto.TaskRequest;
 import com.example.entity.Task;
 
 public interface TaskService {
 
-    Task createTask(Task task);
+    Task createTask(Task task, String ownerEmail);
 
-    List<Task> getAllTasks();
+    List<Task> getAllTasks(String ownerEmail);
 
-    Task updateTask(Long id, Task task);
+    Task updateTask(Long id, Task task, String ownerEmail);
 
-    void deleteTask(Long id);
+    void deleteTask(Long id, String ownerEmail);
 }
