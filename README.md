@@ -1,3 +1,15 @@
+<div align="center">
+
+<img src="assets/taskpilot-banner.svg" alt="TaskPilot AI Task Manager banner" width="100%"/>
+
+**Plan smarter. Prioritize better. Make progress every day.**
+
+[Features](#features) · [Architecture](#architecture) · [Getting Started](#getting-started) · [Gemini status](#gemini-integration--current-limitation)
+
+</div>
+
+---
+
 # TaskPilot — AI Task Manager
 
 A full-stack task management application built with **React** and **Spring Boot**. TaskPilot provides authenticated personal workspaces, task tracking, priorities, due dates, search, filtering, a calendar view, and progress charts.
@@ -15,6 +27,33 @@ A full-stack task management application built with **React** and **Spring Boot*
 - React frontend with a Spring Boot REST API
 - MySQL persistence
 
+## Architecture
+
+<div align="center">
+
+```mermaid
+flowchart LR
+    A[React + Vite Frontend] <-->|REST API / JWT| B[Spring Boot Backend]
+    B <--> C[(MySQL Database)]
+    B -. planned integration .-> D[Google Gemini API]
+```
+
+</div>
+
+The Gemini connection is shown as planned because the current service implementation is still a demo placeholder.
+
+## Application visuals
+
+The banner above is a custom project illustration, not a screenshot of a running application. Add real product screenshots here as they become available:
+
+| Dashboard | AI task suggestions |
+| --- | --- |
+| `Add dashboard screenshot to assets/dashboard.png` | `Add AI screen screenshot to assets/ai-assistant.png` |
+
+| Calendar | Analytics |
+| --- | --- |
+| `Add calendar screenshot to assets/calendar.png` | `Add analytics screenshot to assets/analytics.png` |
+
 ## Technology stack
 
 | Layer | Technologies |
@@ -30,6 +69,8 @@ A full-stack task management application built with **React** and **Spring Boot*
 
 ```text
 AI-Task-Manager/
+├── assets/
+│   └── taskpilot-banner.svg
 ├── ai-task-backend/
 │   ├── src/main/java/com/example/
 │   │   ├── config/
@@ -63,14 +104,16 @@ Install the following before running the application:
 - Node.js 20 or later and npm
 - Git
 
-## 1. Clone the repository
+## Getting started
+
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/prathamesh-0045/AI-Task-Manager.git
 cd AI-Task-Manager
 ```
 
-## 2. Configure the database
+### 2. Configure the database
 
 Start MySQL and create the database:
 
@@ -80,7 +123,7 @@ CREATE DATABASE ai_task_manager;
 
 Use a MySQL account that has permission to access this database. Do not use a production database root account for a deployed application.
 
-## 3. Configure backend environment variables
+### 3. Configure backend environment variables
 
 The backend reads configuration from environment variables. Do not commit API keys, passwords, or JWT secrets to GitHub.
 
@@ -116,22 +159,20 @@ gemini.api.model=${GEMINI_API_MODEL:gemini-2.5-flash}
 
 If your local `application.properties` still contains literal credentials or a literal API key, replace them with environment placeholders. If a real key was ever committed or shared, revoke it and create a new one. Never paste secrets into screenshots, chat messages, source files, or commits.
 
-## 4. Run the backend
+### 4. Run the backend
 
 Open a terminal:
 
 ```powershell
 cd ai-task-backend
-.mvnw.cmd clean spring-boot:run
+.\mvnw.cmd clean spring-boot:run
 ```
 
-The API should start at:
-
-`http://localhost:8080`
+The API should start at `http://localhost:8080`.
 
 If startup fails, inspect the **first** `Caused by:` message in the console. Common configuration issues include a missing `JWT_SECRET`, incorrect MySQL credentials, or a database service that is not running.
 
-## 5. Run the frontend
+### 5. Run the frontend
 
 Open a second terminal:
 
@@ -152,8 +193,6 @@ VITE_API_BASE_URL=http://localhost:8080/api
 Restart the Vite development server after changing environment variables.
 
 ## API overview
-
-The backend exposes these main API areas:
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
